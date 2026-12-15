@@ -383,6 +383,12 @@ def build(today):
 # re-typing a work (Nov 2026: the Mann-Whitney U entry vanished from list queries).
 GUARD_JUMP, GUARD_MIN = 0.30, 200
 GUARD_DROP, GUARD_DROP_MIN = 0.05, 100
+# A held person keeps last week's numbers, so without a release rule the frozen
+# value stays the baseline forever and one OpenAlex spike fails every later run
+# (Nov-Dec 2026: Helton, Matthews, Caspi, Parasuraman). So a hold also records
+# what OpenAlex actually reported (raw_total); if the next run's reading is
+# within GUARD_STABLE of it, the new level is taken as real and released.
+GUARD_STABLE = 0.02
 
 
 def guard(data, accept=()):
@@ -391,13 +397,19 @@ def guard(data, accept=()):
         return data
     prev = json.loads(prev_f.read_text())
     old = {p["key"]: p for p in [prev["self"]] + prev["faculty"] + prev["students"] + prev.get("legacy", [])}
-    held = []
+    held, released = [], []
 
     def check(p):
         o = old.get(p["key"])
         if not o or not o.get("m") or p["key"] in accept:
             return p
         a, b = o["m"]["total_cites"], (p["m"] or {}).get("total_cites")
+        raw = o.get("raw_total")
+        if o.get("held") and raw and b is not None and abs(b / raw - 1) <= GUARD_STABLE:
+            why = f"{a} -> {b} cites, steady since last run ({raw}); released"
+            released.append({"key": p["key"], "name": p["name"], "why": why})
+            print(f"::notice::guard released {p['name']}: {why}", file=sys.stderr)
+            return p
         if b is None:
             why = f"record vanished (was {a} cites)"
         elif (abs(b - a) >= GUARD_MIN and a and abs(b / a - 1) > GUARD_JUMP) or \
@@ -407,13 +419,14 @@ def guard(data, accept=()):
             return p
         held.append({"key": p["key"], "name": p["name"], "why": why})
         print(f"::warning::guard held {p['name']}: {why}; kept last build's numbers", file=sys.stderr)
-        return dict(o, held=why)
+        return dict(o, held=why, raw_total=b)
 
     data["self"] = check(data["self"])
     data["faculty"] = [check(p) for p in data["faculty"]]
     data["students"] = [check(p) for p in data["students"]]
     data["legacy"] = [check(p) for p in data.get("legacy", [])]
     data["held"] = held
+    data["released"] = released
     return data
 
 
