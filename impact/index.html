@@ -260,12 +260,12 @@ details.pub-detail .pub-extra .pub-cite-info{font-family:'Roboto Mono',monospace
   </div>
 
   <div class="chart-wrap" id="alerts">
-    <div class="chart-label">Citations announced week by week &mdash; Google Scholar alert emails, Aug 2020 to today</div>
+    <div class="chart-label">Citations announced week by week &mdash; Google Scholar alert emails, Jan 2016 to today</div>
     <div id="saChart"></div>
     <div class="mo-leg"><span><i style="background:#2c4a6e;opacity:.35"></i>Citations in that week&rsquo;s alerts</span><span><i class="ln" style="background:#2c4a6e"></i>13-week average</span><span><i style="background:#d9d0bc"></i>No alert emails on file</span></div>
     <p class="mo-note" id="saStats"></p>
     <details class="sa-table"><summary>Table view: by year</summary><table id="saTable"></table></details>
-    <p class="mo-note">Every Google Scholar citation alert says how many new citing papers it found (&ldquo;9 new citations to your articles&rdquo;); this chart adds those numbers up by week. Alerts report papers as Scholar indexes them, so they catch about two-thirds of the citations Scholar eventually credits for a year. One alert lists at most 10, so the busiest days are undercounts. Shaded stretches are missing emails, not quiet weeks. Alerts before Aug 2020 did not give a count and are left out.</p>
+    <p class="mo-note">Every Google Scholar citation alert says how many new citing papers it found (&ldquo;9 new citations to your articles&rdquo;); this chart adds those numbers up by week. Alerts report papers as Scholar indexes them, so they catch only part of what Scholar eventually credits for a year (about two-thirds in 2025). One alert lists at most 10, so the busiest days are undercounts. Shaded stretches are missing emails, not quiet weeks. Before Aug 2020 the subject line gave no number, so those alerts were counted paper by paper from the emails themselves.</p>
   </div>
   <div class="mo-tip" id="saTip"></div>
 
@@ -1303,7 +1303,7 @@ function filterPubs() {
     el('line', {x1:L, x2:W-R, y1:y(g), y2:y(g), stroke:'#c8b99a', 'stroke-width': g?0.5:1, 'stroke-dasharray': g?'2 3':''}, svg);
     el('text', {x:L-6, y:y(g)+3, 'text-anchor':'end', 'font-family':'Roboto Mono', 'font-size':9, fill:'#6b5e4a'}, svg).textContent = g; }
   wk.forEach(function(w, i){
-    if (new Date(w.t).getUTCMonth() === 0 && new Date(w.t).getUTCDate() <= 7)
+    if (new Date(w.t).getUTCMonth() === 0 && (new Date(w.t).getUTCDate() <= 7 || i === 0))
       el('text', {x:L+i*bw, y:H-B+14, 'text-anchor':'middle', 'font-family':'Roboto Mono', 'font-size':9, fill:'#6b5e4a'}, svg).textContent = new Date(w.t).getUTCFullYear();
     if (w.c) el('rect', {x:L+i*bw, y:y(w.c), width:Math.max(bw-0.5, 0.8), height:y(0)-y(w.c), fill:'#2c4a6e', opacity:.35}, svg); });
   var d = '', pen = false;

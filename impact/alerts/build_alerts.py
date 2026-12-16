@@ -2,9 +2,11 @@
 """Turn impact/data/scholar_alerts.csv into impact/data/scholar_alerts.js for the impact page.
 
 The CSV holds one row per Google Scholar citation-alert email ("9 new citations to your
-articles"): its UTC timestamp and the count from its subject line. It was gathered from Gmail
-on 2026-12-16; alerts before Aug 2020 have no count in the subject and are not included, and
-alerts for other authors' articles are left out. Append new rows and re-run this script.
+articles"): its UTC timestamp and how many citing papers it listed. It was gathered from Gmail
+on 2026-12-16. From Aug 2020 the count is the number in the subject; before that (back to the
+first alert, Jan 2016) the subject had no number, so each email's citing papers were counted
+from its body (one share link per paper). Alerts for other authors' articles are left out.
+A scheduled Claude task appends new rows weekly; re-run this script after any edit.
 
 Caveats the page states: an alert lists at most 10 citations (a "10" means 10 or more), and
 alerts report newly indexed citing papers, so they undercount Scholar's yearly totals.
