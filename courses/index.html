@@ -127,6 +127,9 @@ const COURSES = [
   {num:"405", title:"Mystery, Madness & Murder", level:"ugrad",
    desc:"A critical-thinking seminar in forensic and interdisciplinary questions — students research and debate current topics (predicting violence, conspiracy theories, sports fandom), building reading, argumentation, and presentation skills.",
    links:[{kind:"repo",label:"Course repo",href:"https://github.com/pem725/GMU-PSYC-405-Mystery-Madness-Murder"}]},
+  {num:"461", title:"Peak Performance", level:"ugrad", term:"Spring 2027", upcoming:true,
+   desc:"N = 1, and the 1 is you. In Week One each student picks one small thing they want to get better at, then spends the term improving it and tracking the results.",
+   links:[{kind:"site",label:"Course site",href:"https://gmu-peak-performance.netlify.app/"}]},
 ];
 
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
@@ -141,7 +144,7 @@ function card(c){
     '<div class="course-head"><span class="course-num '+lvl+'">PSYC '+esc(c.num)+'</span>'+
     '<span class="course-title">'+esc(c.title)+'</span></div>'+
     (c.desc?'<div class="course-desc">'+esc(c.desc)+'</div>':'')+
-    '<div class="course-meta">'+(c.term?'<span class="term">Last taught: '+esc(c.term)+'</span>':'')+
+    '<div class="course-meta">'+(c.term?'<span class="term">'+(c.upcoming?'First offered: ':'Last taught: ')+esc(c.term)+'</span>':'')+
     '<span class="course-links">'+links+'</span></div>'+
   '</div>';
 }
