@@ -137,7 +137,7 @@ details.pub-detail .pub-extra .pub-cite-info{font-family:'Roboto Mono',monospace
 <div class="paper">
 
   <div class="stat-row">
-    <div class="sc"><div class="v">142</div><div class="l">Publications</div></div>
+    <div class="sc"><div class="v">145</div><div class="l">Publications</div></div>
     <div class="sc"><div class="v">99</div><div class="l">Unique Journals</div></div>
     <div class="sc"><div class="v">32</div><div class="l">Years Active</div></div>
   </div>
@@ -291,10 +291,25 @@ details.pub-detail .pub-extra .pub-cite-info{font-family:'Roboto Mono',monospace
   <h2 class="sh">Publication List</h2>
 
   <input type="text" class="search-box" id="search" placeholder="Search by title, author, or journal..." oninput="filterPubs()">
-  <div class="search-count" id="count">Showing all 142 publications</div>
+  <div class="search-count" id="count">Showing all 145 publications</div>
 
   <div id="pub-list">
     <div class="year-header" id="y2026">2026</div>
+    <div class="pub" data-search="asking questions to get curious: a novel method to measure and induce state curiosity madeleine e gross, todd b kashdan, <strong>patrick e mcknight</strong>, jonathan w schooler emotion (in press)">
+      <div class="pub-title">Asking questions to get curious: A novel method to measure and induce state curiosity</div>
+      <div class="pub-authors">Madeleine E Gross, Todd B Kashdan, <strong>Patrick E McKnight</strong>, Jonathan W Schooler</div>
+      <span class="pub-journal">Emotion (in press)</span>
+    </div>
+    <div class="pub" data-search="purpose in life under adversity: reflections on purpose as a buffer, source, constraint, and target todd b kashdan, <strong>patrick e mcknight</strong> in a. j. elliot (ed.), advances in motivation science (vol. 14). elsevier (in press)">
+      <div class="pub-title">Purpose in life under adversity: Reflections on purpose as a buffer, source, constraint, and target</div>
+      <div class="pub-authors">Todd B Kashdan, <strong>Patrick E McKnight</strong></div>
+      <span class="pub-journal">In A. J. Elliot (Ed.), Advances in Motivation Science (Vol. 14). Elsevier (in press)</span>
+    </div>
+    <div class="pub" data-search="the curiosity inefficiency model: an essential part of the creative person, process, and products todd b kashdan, <strong>patrick e mcknight</strong>, madeleine gross in the cambridge handbook of creativity and wellbeing. cambridge university press (in press)">
+      <div class="pub-title">The curiosity inefficiency model: An essential part of the creative person, process, and products</div>
+      <div class="pub-authors">Todd B Kashdan, <strong>Patrick E McKnight</strong>, Madeleine Gross</div>
+      <span class="pub-journal">In The Cambridge Handbook of Creativity and Wellbeing. Cambridge University Press (in press)</span>
+    </div>
     <div class="pub" data-search="curiosity at work: a productive inefficiency model todd b kashdan, <strong>patrick e mcknight</strong>, spencer h harrison annual review of organizational psychology and organizational behavior">
       <div class="pub-title">Curiosity at work: A productive inefficiency model</div>
       <div class="pub-authors">Todd B Kashdan, <strong>Patrick E McKnight</strong>, Spencer H Harrison</div>
@@ -1093,8 +1108,8 @@ function filterPubs() {
     h.style.display = hasVisible ? '' : 'none';
   });
   document.getElementById('count').textContent = q
-    ? `Showing ${shown} of 142 publications matching "${q}"`
-    : 'Showing all 142 publications';
+    ? `Showing ${shown} of 145 publications matching "${q}"`
+    : 'Showing all 145 publications';
 }
 
 // Live ORCID feed: fetch the public record and show the 5 most recent works.
