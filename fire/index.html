@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FIRE Calculator — Patrick E. McKnight, Ph.D.</title>
+<meta name="description" content="A financial independence / retire early (FIRE) calculator: Monte Carlo simulation with historical or assumed market returns, account types, investment mix, property, and Social Security.">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Roboto+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#1a1208; --cream:#f5f0e8; --aged:#e0d8c5; --rust:#b83a1e; --steel:#2c4a6e;
+  --gold:#c9962a; --muted:#6b5e4a; --div:#c8b99a; --card:#ede5d2; --green:#2a6e3f;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--aged);color:var(--ink);font-family:'Libre Baskerville',Georgia,serif;font-size:16px;line-height:1.65;padding:1.5rem 1rem 3rem}
+a{color:var(--steel);text-decoration:none;border-bottom:1px solid transparent}
+a:hover{border-bottom-color:var(--rust)}
+.masthead{max-width:1000px;margin:0 auto;text-align:center;border-top:4px solid var(--ink);padding:.5rem 0 0}
+.kicker{font-family:'Roboto Mono',monospace;font-size:.68rem;letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}
+.title{font-family:'Playfair Display',serif;font-size:clamp(2rem,5.5vw,3.2rem);font-weight:900;line-height:1.1;letter-spacing:-.02em;margin:.15rem 0}
+.subtitle{font-family:'Playfair Display',serif;font-style:italic;font-size:1rem;color:var(--muted);margin:.1rem 0 .3rem}
+.datebar{display:flex;justify-content:space-between;font-family:'Roboto Mono',monospace;font-size:.65rem;color:var(--muted);letter-spacing:.1em;border-top:1px solid var(--ink);border-bottom:3px double var(--ink);padding:.3rem 0;margin-top:.3rem;flex-wrap:wrap;gap:.2rem}
+.paper{max-width:1000px;margin:.8rem auto 0;background:var(--cream);padding:2rem 2.6rem 2.4rem;box-shadow:0 6px 40px rgba(0,0,0,.2);border:1px solid var(--div)}
+@media(max-width:640px){.paper{padding:1.4rem 1.1rem}}
+.intro{font-size:.95rem;max-width:72ch;margin-bottom:.4rem}
+.sh{font-family:'Playfair Display',serif;font-size:1.2rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;border-bottom:2px solid var(--rust);padding-bottom:.2rem;margin:1.8rem 0 .6rem}
+.privacy{font-family:'Roboto Mono',monospace;font-size:.68rem;color:var(--green);letter-spacing:.03em;margin:.3rem 0 0}
+
+/* INPUTS */
+.groups{columns:3 290px;column-gap:.9rem}
+fieldset{border:1px solid var(--div);background:var(--card);padding:.7rem .9rem .8rem;break-inside:avoid;margin-bottom:.9rem;display:block;width:100%}
+legend{font-family:'Playfair Display',serif;font-weight:700;font-size:1rem;padding:0 .35rem}
+.f{display:grid;grid-template-columns:1fr 8.2rem;align-items:center;gap:.5rem;margin:.32rem 0}
+.f label{font-size:.8rem;line-height:1.3}
+.f label small{display:block;color:var(--muted);font-size:.7rem}
+.f input[type=number],.f select{width:100%;font-family:'Roboto Mono',monospace;font-size:.8rem;padding:.25rem .4rem;border:1px solid var(--div);background:var(--cream);color:var(--ink);border-radius:2px}
+.f input:focus,.f select:focus{outline:2px solid var(--steel);outline-offset:0}
+.f.chk{grid-template-columns:1fr auto}
+.f.stack{grid-template-columns:1fr;gap:.25rem}
+.hint{font-size:.7rem;color:var(--muted);margin-top:.35rem;line-height:1.4}
+.wide select{font-size:.78rem}
+.btnrow{display:flex;gap:.6rem;margin-top:.8rem;flex-wrap:wrap;align-items:center}
+button{font-family:'Roboto Mono',monospace;font-size:.68rem;letter-spacing:.05em;text-transform:uppercase;padding:.35rem .8rem;border:1.5px solid var(--div);background:var(--cream);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--rust);color:var(--rust)}
+#status{font-family:'Roboto Mono',monospace;font-size:.68rem;color:var(--muted)}
+
+/* RESULTS */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.8rem;margin:.4rem 0 .4rem}
+.tile{border:1px solid var(--div);background:var(--card);padding:.75rem .9rem}
+.tile .lab{font-family:'Roboto Mono',monospace;font-size:.64rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);line-height:1.4}
+.tile .val{font-family:'Playfair Display',serif;font-size:2rem;font-weight:900;line-height:1.15;margin-top:.2rem}
+.tile .sub{font-size:.74rem;color:var(--muted);line-height:1.35}
+.summary{font-size:.92rem;margin:.6rem 0 .2rem;max-width:80ch}
+.chart-wrap{border:1px solid var(--div);background:#fbf8f2;padding:.9rem 1rem .7rem;margin:1rem 0;position:relative}
+.chart-label{font-family:'Roboto Mono',monospace;font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:.4rem}
+.legend{display:flex;gap:1.1rem;flex-wrap:wrap;font-family:'Roboto Mono',monospace;font-size:.66rem;color:var(--muted);margin-top:.35rem}
+.legend span{display:inline-flex;align-items:center;gap:.35rem}
+.sw{display:inline-block;width:18px;height:10px}
+svg text{font-family:'Roboto Mono',monospace;font-size:10px;fill:#6b5e4a}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--cream);font-family:'Roboto Mono',monospace;font-size:.68rem;line-height:1.45;padding:.4rem .55rem;border-radius:3px;opacity:0;transition:opacity .1s;white-space:nowrap;z-index:5}
+table.grid{border-collapse:collapse;width:100%;font-family:'Roboto Mono',monospace;font-size:.74rem;margin-top:.3rem}
+table.grid th,table.grid td{border:2px solid #fbf8f2;padding:.4rem .3rem;text-align:center}
+table.grid th{font-weight:600;color:var(--muted);background:transparent}
+table.grid th.rowh{text-align:left;font-weight:400;color:var(--ink);white-space:nowrap}
+table.grid td.cur{outline:2px solid var(--ink);outline-offset:-2px}
+details{margin-top:.5rem}
+summary{font-family:'Roboto Mono',monospace;font-size:.7rem;color:var(--steel);cursor:pointer}
+table.tv{border-collapse:collapse;font-family:'Roboto Mono',monospace;font-size:.72rem;margin-top:.4rem;width:100%}
+table.tv th,table.tv td{border-bottom:1px solid var(--div);padding:.2rem .4rem;text-align:right}
+table.tv th:first-child,table.tv td:first-child{text-align:left}
+.note{font-size:.78rem;color:var(--muted);margin-top:.5rem;line-height:1.55}
+.notes{font-size:.82rem;line-height:1.6;max-width:80ch}
+.notes li{margin:.25rem 0 .25rem 1.1rem}
+.backbar{max-width:1000px;margin:0 auto;text-align:center}
+.backlink{font-family:'Roboto Mono',monospace;font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.footer{border-top:3px double var(--ink);padding-top:.7rem;margin-top:2rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:.3rem;font-family:'Roboto Mono',monospace;font-size:.63rem;color:var(--muted);letter-spacing:.07em}
+</style>
+</head>
+<body>
+<div class="backbar"><a class="backlink" href="../index.html">&larr; pem725.github.io</a></div>
+<header class="masthead">
+  <div class="kicker">Tools &middot; Personal finance</div>
+  <h1 class="title">The FIRE Calculator</h1>
+  <div class="subtitle">Financial independence, retire early — tested against a thousand possible futures</div>
+  <div class="datebar"><span>Monte Carlo &middot; 1,000 paths</span><span>Market history 1928–2025</span><span>All figures in today's dollars</span></div>
+</header>
+
+<main class="paper">
+<p class="intro">Enter where you are now: your age, what you've saved and where it sits, how it's invested, your home and any other property, and the income you expect later. The calculator runs your plan through 1,000 simulated market histories and reports how often the money lasts. Change any number and the results update.</p>
+<p class="privacy">&#9679; Runs entirely in your browser. Nothing you type is sent anywhere; your inputs are saved only on this device.</p>
+
+<h2 class="sh">Your situation</h2>
+<form id="form" class="groups" autocomplete="off" onsubmit="return false">
+
+<fieldset><legend>You</legend>
+  <div class="f"><label for="age">Current age</label><input type="number" id="age" min="18" max="80" step="1"></div>
+  <div class="f"><label for="retAge">Age you'd like to retire</label><input type="number" id="retAge" min="18" max="85" step="1"></div>
+  <div class="f"><label for="planTo">Plan for money to last to age<small>Longer is safer</small></label><input type="number" id="planTo" min="60" max="110" step="1"></div>
+  <div class="f"><label for="conf">Confidence you want</label><select id="conf"><option value="0.75">75%</option><option value="0.85">85%</option><option value="0.9">90%</option><option value="0.95">95%</option></select></div>
+</fieldset>
+
+<fieldset class="wide"><legend>Markets</legend>
+  <div class="f stack"><label for="scen">What markets do</label><select id="scen"></select></div>
+  <div id="customBox">
+    <div class="f"><label for="cS">Stocks: average yearly return<small>% above inflation</small></label><input type="number" id="cS" min="-5" max="15" step="0.5"></div>
+    <div class="f"><label for="cSd">Stocks: volatility<small>% standard deviation per year</small></label><input type="number" id="cSd" min="1" max="40" step="1"></div>
+    <div class="f"><label for="cB">Bonds: average yearly return<small>% above inflation</small></label><input type="number" id="cB" min="-5" max="10" step="0.5"></div>
+    <div class="f"><label for="cI">Inflation<small>% per year (affects mortgage and fixed pensions)</small></label><input type="number" id="cI" min="0" max="12" step="0.5"></div>
+  </div>
+  <p class="hint" id="scenHint"></p>
+</fieldset>
+
+<fieldset><legend>How it's invested</legend>
+  <div class="f"><label for="stock">Stocks (%)</label><input type="number" id="stock" min="0" max="100" step="5"></div>
+  <div class="f"><label for="bond">Bonds (%)<small>Cash is whatever is left</small></label><input type="number" id="bond" min="0" max="100" step="5"></div>
+  <div class="f"><label for="stockPost">Stocks after you retire (%)<small>Many people shift toward bonds</small></label><input type="number" id="stockPost" min="0" max="100" step="5"></div>
+  <div class="f"><label for="conc">Share of stocks in one company<small>% — employer stock, a single big holding</small></label><input type="number" id="conc" min="0" max="100" step="5"></div>
+</fieldset>
+
+<fieldset><legend>Saving &amp; spending</legend>
+  <div class="f"><label for="sav">Saved per year until you retire</label><input type="number" id="sav" min="0" step="1000"></div>
+  <div class="f"><label for="savG">Yearly raise in savings<small>% above inflation</small></label><input type="number" id="savG" min="-10" max="15" step="0.5"></div>
+  <div class="f"><label for="spend">Spending per year in retirement<small>Not counting the mortgage</small></label><input type="number" id="spend" min="0" step="1000"></div>
+  <div class="f"><label for="health">Extra health insurance before 65<small>Per year, until Medicare</small></label><input type="number" id="health" min="0" step="500"></div>
+  <div class="f"><label for="flex">Cut spending in bad markets by<small>% when investments fall 20% below their level at retirement</small></label><input type="number" id="flex" min="0" max="50" step="5"></div>
+</fieldset>
+
+<fieldset><legend>Where your money is</legend>
+  <div class="f"><label for="tax">Taxable brokerage &amp; savings</label><input type="number" id="tax" min="0" step="1000"></div>
+  <div class="f"><label for="trad">401(k), 403(b), traditional IRA</label><input type="number" id="trad" min="0" step="1000"></div>
+  <div class="f"><label for="roth">Roth IRA / Roth 401(k), HSA</label><input type="number" id="roth" min="0" step="1000"></div>
+  <div class="f"><label for="toTrad">Share of new savings into 401(k)/IRA<small>%</small></label><input type="number" id="toTrad" min="0" max="100" step="5"></div>
+  <div class="f"><label for="toRoth">Share of new savings into Roth<small>% (the rest goes to taxable)</small></label><input type="number" id="toRoth" min="0" max="100" step="5"></div>
+  <div class="f"><label for="taxD">Tax rate on 401(k)/IRA withdrawals<small>%</small></label><input type="number" id="taxD" min="0" max="50" step="1"></div>
+  <div class="f"><label for="taxT">Tax on taxable withdrawals<small>% of each dollar taken (gains share × capital-gains rate)</small></label><input type="number" id="taxT" min="0" max="40" step="1"></div>
+  <div class="f chk"><label for="early">I can reach 401(k)/IRA money before 59½ without the 10% penalty<small>Roth conversion ladder, 72(t), Rule of 55</small></label><input type="checkbox" id="early"></div>
+</fieldset>
+
+
+
+<fieldset><legend>Property</legend>
+  <div class="f"><label for="home">Home value</label><input type="number" id="home" min="0" step="5000"></div>
+  <div class="f"><label for="mort">Mortgage balance</label><input type="number" id="mort" min="0" step="5000"></div>
+  <div class="f"><label for="mRate">Mortgage rate (%)</label><input type="number" id="mRate" min="0" max="15" step="0.125"></div>
+  <div class="f"><label for="mYrs">Years left on mortgage</label><input type="number" id="mYrs" min="0" max="40" step="1"></div>
+  <div class="f"><label for="sellAge">Sell or downsize home at age<small>0 = never</small></label><input type="number" id="sellAge" min="0" max="100" step="1"></div>
+  <div class="f"><label for="freePct">Equity freed when you do<small>% added to investments; the rest buys the next home</small></label><input type="number" id="freePct" min="0" max="100" step="5"></div>
+  <div class="f"><label for="rentEq">Rental / other property equity</label><input type="number" id="rentEq" min="0" step="5000"></div>
+  <div class="f"><label for="rentInc">Its net income per year<small>After expenses</small></label><input type="number" id="rentInc" min="0" step="1000"></div>
+  <div class="f"><label for="rentSell">Sell it at age<small>0 = never; 8% selling costs</small></label><input type="number" id="rentSell" min="0" max="100" step="1"></div>
+</fieldset>
+
+<fieldset><legend>Income later</legend>
+  <div class="f"><label for="ss">Social Security per year<small>Today's $, from ssa.gov/myaccount</small></label><input type="number" id="ss" min="0" step="1000"></div>
+  <div class="f"><label for="ssAge">Starting at age</label><input type="number" id="ssAge" min="62" max="70" step="1"></div>
+  <div class="f"><label for="pen">Pension / annuity per year</label><input type="number" id="pen" min="0" step="1000"></div>
+  <div class="f"><label for="penAge">Starting at age</label><input type="number" id="penAge" min="40" max="80" step="1"></div>
+  <div class="f chk"><label for="penCola">Pension rises with inflation</label><input type="checkbox" id="penCola"></div>
+  <div class="f"><label for="pt">Part-time work after retiring<small>Per year</small></label><input type="number" id="pt" min="0" step="1000"></div>
+  <div class="f"><label for="ptEnd">Until age</label><input type="number" id="ptEnd" min="0" max="90" step="1"></div>
+</fieldset>
+</form>
+<div class="btnrow"><button type="button" id="reset">Reset to example</button><span id="status"></span></div>
+
+<h2 class="sh">Results</h2>
+<div class="tiles">
+  <div class="tile"><div class="lab" id="t1l">Chance the money lasts</div><div class="val" id="t1">–</div><div class="sub" id="t1s"></div></div>
+  <div class="tile"><div class="lab" id="t2l">Earliest retirement age</div><div class="val" id="t2">–</div><div class="sub" id="t2s"></div></div>
+  <div class="tile"><div class="lab">Investments when you retire</div><div class="val" id="t3">–</div><div class="sub" id="t3s"></div></div>
+  <div class="tile"><div class="lab">If markets go badly</div><div class="val" id="t4">–</div><div class="sub" id="t4s"></div></div>
+</div>
+<p class="summary" id="summary"></p>
+
+<div class="chart-wrap">
+  <div class="chart-label" id="fanLabel">Investments by age — range of 1,000 simulated futures</div>
+  <svg id="fan" viewBox="0 0 900 340" width="100%" role="img" aria-label="Fan chart of projected investments by age"></svg>
+  <div class="legend">
+    <span><span class="sw" style="background:#2c4a6e;opacity:.18"></span>10th–90th percentile</span>
+    <span><span class="sw" style="background:#2c4a6e;opacity:.38"></span>25th–75th</span>
+    <span><svg width="22" height="10"><line x1="0" y1="5" x2="22" y2="5" stroke="#2c4a6e" stroke-width="2"/></svg>Median</span>
+  </div>
+  <details><summary>Table view</summary><table class="tv" id="fanTable"></table></details>
+  <div class="tip" id="fanTip"></div>
+</div>
+
+<div class="chart-wrap">
+  <div class="chart-label">Chance the money lasts, by the age you retire</div>
+  <svg id="byAge" viewBox="0 0 900 240" width="100%" role="img" aria-label="Success rate by retirement age"></svg>
+  <div class="tip" id="ageTip"></div>
+</div>
+
+<div class="chart-wrap">
+  <div class="chart-label">Retirement age &times; market outlook — chance the money lasts</div>
+  <div style="overflow-x:auto"><table class="grid" id="grid"></table></div>
+  <p class="note">The outlined cell is your plan as entered. Darker cells mean a better chance. Each row uses the same 1,000 futures for every age, so differences across a row come from the plan, not from luck.</p>
+</div>
+
+<h2 class="sh">How it works</h2>
+<ul class="notes">
+  <li><b>Everything is in today's dollars.</b> Returns are measured after inflation, so $60,000 of spending at 70 buys what $60,000 buys now.</li>
+  <li><b>Historical markets</b> replay real US years from 1928 to 2025 (S&amp;P 500 with dividends, 10-year Treasury bonds, 3-month T-bills, home prices, CPI inflation; data from Aswath Damodaran, NYU Stern). Each future is stitched from random 5-year runs of actual history, so crashes, recoveries and inflation spells keep their real timing.</li>
+  <li><b>The other outlooks are assumptions</b>, not forecasts: average yearly returns above inflation as listed, stocks varying 18% a year, bonds 7%. Many professional forecasts for the next decade sit closer to the moderate and cautious rows than to history.</li>
+  <li><b>Withdrawals</b> come from taxable accounts first, then 401(k)/IRA (grossed up for tax, plus the 10% penalty before 59½ unless you have a way around it), then Roth. Required minimum distributions, tax brackets, and Social Security taxation are not modeled.</li>
+  <li><b>"Lasts"</b> means investments never run out before the age you plan to. Home equity is shown but never spent unless you choose to sell or downsize.</li>
+  <li><b>The mortgage</b> is paid from your paycheck before retirement and from investments after. A fixed payment gets cheaper in real terms as prices rise.</li>
+  <li><b>One-company stock</b> adds that company's own ups and downs (30% a year on top of the market) to that slice, which lowers long-run growth and widens the bad outcomes.</li>
+  <li>This is a planning tool to see how choices trade off. It is not financial advice.</li>
+</ul>
+
+<div class="footer"><span>Patrick E. McKnight, Ph.D.</span><span>Rebuilt from the 2020 FirePEM Shiny app</span><span>Built with stubbornness and serif fonts</span></div>
+</main>
+
+<script>
+// Annual returns 1928-2025: [year, S&P 500 incl. dividends, 10-yr T-bond, 3-mo T-bill, US home prices, CPI inflation]
+// Source: Aswath Damodaran, NYU Stern, histretSP.xls (updated Aug 2026)
+const HIST=[[1928,0.43811,0.00835,0.0308,0.01491,-0.01156],[1929,-0.08298,0.04204,0.0316,-0.02057,0.00585],[1930,-0.25124,0.04541,0.0455,-0.043,-0.06395],[1931,-0.43838,-0.02559,0.0231,-0.0815,-0.09317],[1932,-0.08642,0.0879,0.0107,-0.10466,-0.10274],[1933,0.49982,0.01855,0.0096,-0.03812,0.00763],[1934,-0.01189,0.07963,0.00278,0.02906,0.01515],[1935,0.4674,0.04472,0.00168,0.09766,0.02985],[1936,0.31943,0.05018,0.00172,0.03219,0.01449],[1937,-0.35337,0.01379,0.00276,0.02563,0.02857],[1938,0.29283,0.04213,0.00065,-0.00874,-0.02778],[1939,-0.01098,0.04412,0.00046,-0.01302,0.0],[1940,-0.10673,0.05402,0.00036,0.03307,0.00714],[1941,-0.12771,-0.02022,0.00129,-0.08385,0.09929],[1942,0.19174,0.02295,0.00343,0.03333,0.09032],[1943,0.25061,0.0249,0.0038,0.11446,0.02959],[1944,0.19031,0.02578,0.0038,0.16584,0.02299],[1945,0.35821,0.03804,0.0038,0.11777,0.02247],[1946,-0.08429,0.03128,0.0038,0.24102,0.18132],[1947,0.052,0.0092,0.00601,0.21264,0.08837],[1948,0.05705,0.01951,0.01045,0.02059,0.02991],[1949,0.18303,0.04663,0.01115,0.00089,-0.02075],[1950,0.30806,0.0043,0.01203,0.0364,0.05932],[1951,0.23678,-0.00295,0.01518,0.06048,0.06],[1952,0.18151,0.02268,0.01723,0.04407,0.00755],[1953,-0.01208,0.04144,0.01891,0.11517,0.00749],[1954,0.52563,0.0329,0.00938,0.00923,-0.00743],[1955,0.32597,-0.01336,0.01724,0.0,0.00375],[1956,0.0744,-0.02256,0.02621,0.00914,0.02985],[1957,-0.10457,0.06797,0.03225,0.02718,0.02899],[1958,0.4372,-0.02099,0.01767,0.00662,0.01761],[1959,0.12056,-0.02647,0.03386,0.0011,0.0173],[1960,0.00337,0.1164,0.02873,0.00766,0.01361],[1961,0.26638,0.02061,0.02352,0.00977,0.00671],[1962,-0.08811,0.05694,0.02772,0.00323,0.01333],[1963,0.22612,0.01684,0.03156,0.02144,0.01645],[1964,0.16415,0.03728,0.03546,0.01259,0.00971],[1965,0.12399,0.00719,0.03949,0.01658,0.01923],[1966,-0.09971,0.02908,0.04856,0.01223,0.03459],[1967,0.23803,-0.01581,0.04293,0.02316,0.0304],[1968,0.10815,0.03275,0.05338,0.04134,0.0472],[1969,-0.08241,-0.05014,0.06668,0.06994,0.06197],[1970,0.03561,0.16755,0.06391,0.08216,0.0557],[1971,0.14221,0.09787,0.04334,0.04245,0.03266],[1972,0.18755,0.02818,0.04062,0.02976,0.03406],[1973,-0.14308,0.03659,0.07035,0.03422,0.08706],[1974,-0.25902,0.01989,0.07846,0.10074,0.12338],[1975,0.36995,0.03605,0.05786,0.06774,0.06936],[1976,0.23831,0.15985,0.04977,0.08178,0.04865],[1977,-0.0698,0.0129,0.05261,0.14655,0.06701],[1978,0.06509,-0.00778,0.07178,0.15724,0.09018],[1979,0.18519,0.00671,0.10054,0.13742,0.13294],[1980,0.31735,-0.0299,0.11392,0.07397,0.12516],[1981,-0.04702,0.08199,0.14036,0.05095,0.08922],[1982,0.20419,0.32815,0.1109,0.00564,0.0383],[1983,0.22337,0.032,0.0895,0.04749,0.03791],[1984,0.06146,0.13733,0.0992,0.04678,0.03949],[1985,0.31235,0.25712,0.0772,0.07471,0.03799],[1986,0.18495,0.24284,0.0615,0.09612,0.01098],[1987,0.05813,-0.04961,0.0596,0.07849,0.04434],[1988,0.16537,0.08224,0.0689,0.07221,0.04419],[1989,0.31475,0.17694,0.0839,0.04394,0.04647],[1990,-0.03064,0.06235,0.0775,-0.00686,0.06106],[1991,0.30235,0.15005,0.0554,-0.00168,0.03064],[1992,0.07494,0.09362,0.0351,0.00817,0.02901],[1993,0.09967,0.14211,0.0307,0.02157,0.02748],[1994,0.01326,-0.08037,0.0437,0.02516,0.02675],[1995,0.37195,0.23481,0.0566,0.01792,0.02538],[1996,0.22681,0.01429,0.0515,0.02425,0.03322],[1997,0.33104,0.09939,0.052,0.04022,0.01702],[1998,0.28338,0.14921,0.0491,0.06442,0.01612],[1999,0.20885,-0.08254,0.0478,0.07679,0.02685],[2000,-0.09032,0.16655,0.06,0.09293,0.03387],[2001,-0.1185,0.05572,0.0348,0.06676,0.01552],[2002,-0.21966,0.15116,0.0164,0.09561,0.02377],[2003,0.28356,0.00375,0.0103,0.09814,0.01879],[2004,0.10743,0.04491,0.014,0.13638,0.03256],[2005,0.04834,0.02868,0.0322,0.1351,0.03416],[2006,0.15613,0.01961,0.0485,0.01733,0.02541],[2007,0.05485,0.1021,0.0448,-0.05399,0.04081],[2008,-0.36552,0.20101,0.014,-0.11995,0.00091],[2009,0.25935,-0.11117,0.0015,-0.03854,0.02721],[2010,0.14821,0.08463,0.0014,-0.04118,0.01496],[2011,0.02098,0.16035,0.0005,-0.03885,0.02962],[2012,0.15891,0.02972,0.0009,0.06436,0.01741],[2013,0.32145,-0.09105,0.0006,0.10719,0.01502],[2014,0.13524,0.10746,0.0003,0.04503,0.00756],[2015,0.01379,0.01284,0.0005,0.05195,0.0073],[2016,0.11773,0.00691,0.0032,0.05306,0.02075],[2017,0.21605,0.02802,0.0095,0.06207,0.02109],[2018,-0.04227,-0.00017,0.0197,0.04518,0.0191],[2019,0.31212,0.09636,0.0211,0.03685,0.02285],[2020,0.18023,0.11332,0.0036,0.10427,0.01362],[2021,0.28469,-0.04416,0.0004,0.18865,0.07036],[2022,-0.18038,-0.17828,0.0209,0.05652,0.06454],[2023,0.26061,0.0388,0.0528,0.05678,0.03352],[2024,0.24879,-0.01637,0.0518,0.03963,0.02888],[2025,0.17724,0.07795,0.0421,0.01576,0.02735]];
+
+// ---------- inputs ----------
+const DEFAULTS={age:40,retAge:55,planTo:95,conf:"0.9",sav:40000,savG:1,spend:60000,health:12000,flex:10,
+  tax:150000,trad:300000,roth:50000,toTrad:50,toRoth:20,taxD:15,taxT:8,early:true,
+  stock:80,bond:15,stockPost:60,conc:0,scen:"hist",cS:5,cSd:18,cB:2,cI:2.5,
+  home:450000,mort:250000,mRate:6,mYrs:25,sellAge:0,freePct:40,rentEq:0,rentInc:0,rentSell:0,
+  ss:28000,ssAge:67,pen:0,penAge:65,penCola:false,pt:0,ptEnd:60};
+const KEY="pem-fire-v1";
+const ids=Object.keys(DEFAULTS);
+
+const SCEN={
+  hist:{label:"Historical US, 1928–2025",short:"Historical 1928–2025"},
+  opt:{label:"Optimistic: stocks +7%/yr real",short:"Optimistic (stocks +7%)",s:.07,sd:.18,b:.025,c:.005,h:.01,i:.025},
+  mod:{label:"Moderate: stocks +5%/yr real",short:"Moderate (stocks +5%)",s:.05,sd:.18,b:.02,c:.003,h:.008,i:.025},
+  cau:{label:"Cautious: stocks +3%/yr real",short:"Cautious (stocks +3%)",s:.03,sd:.18,b:.01,c:0,h:.005,i:.03},
+  custom:{label:"Custom — set your own",short:"Custom"}
+};
+const scenSel=document.getElementById("scen");
+for(const k in SCEN){const o=document.createElement("option");o.value=k;o.textContent=SCEN[k].label;scenSel.appendChild(o);}
+
+function load(){let s={};try{s=JSON.parse(localStorage.getItem(KEY))||{};}catch(e){}
+  ids.forEach(k=>{const el=document.getElementById(k),v=(k in s)?s[k]:DEFAULTS[k];
+    if(el.type==="checkbox")el.checked=!!v;else el.value=v;});}
+function read(){const p={};ids.forEach(k=>{const el=document.getElementById(k);
+    p[k]=el.type==="checkbox"?el.checked:(el.tagName==="SELECT"?el.value:(parseFloat(el.value)||0));});
+  try{localStorage.setItem(KEY,JSON.stringify(p));}catch(e){}
+  p.age=Math.round(Math.min(Math.max(p.age,18),80));
+  p.planTo=Math.round(Math.min(Math.max(p.planTo,p.age+5),110));
+  p.retAge=Math.round(Math.min(Math.max(p.retAge,p.age),p.planTo-1));
+  p.conf=parseFloat(p.conf);
+  p.stock=Math.min(Math.max(p.stock,0),100)/100;
+  p.bond=Math.min(Math.max(p.bond,0),100-p.stock*100)/100;
+  p.stockPost=Math.min(Math.max(p.stockPost,0),100)/100;
+  p.conc=Math.min(Math.max(p.conc,0),100)/100;
+  p.toTrad=Math.min(Math.max(p.toTrad,0),100)/100;
+  p.toRoth=Math.min(Math.max(p.toRoth,0),100-p.toTrad*100)/100;
+  ["savG","flex","taxD","taxT","mRate","freePct","cS","cSd","cB","cI"].forEach(k=>p[k]/=100);
+  return p;}
+
+// ---------- random paths ----------
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function gaussFn(rng){let spare=null;return function(){if(spare!==null){const v=spare;spare=null;return v;}
+  let u=0,v=0;while(u===0)u=rng();v=rng();const m=Math.sqrt(-2*Math.log(u));spare=m*Math.sin(2*Math.PI*v);return m*Math.cos(2*Math.PI*v);};}
+// real (after-inflation) returns from history
+const HR=HIST.map(r=>{const inf=r[5],f=x=>(1+x)/(1+inf)-1;return{s:f(r[1]),b:f(r[2]),c:f(r[3]),h:f(r[4]),i:inf};});
+const N=1000,BLOCK=5,MAXY=95;
+const cache={};
+function paths(key,p){
+  const sig=key==="custom"?[key,p.cS,p.cSd,p.cB,p.cI].join():key;
+  if(cache[key]&&cache[key].sig===sig)return cache[key];
+  const rng=mulberry32(7251),g=gaussFn(rng),L=N*MAXY;
+  const P={sig,s:new Float32Array(L),b:new Float32Array(L),c:new Float32Array(L),h:new Float32Array(L),i:new Float32Array(L),z:new Float32Array(L)};
+  let m=SCEN[key];
+  if(key==="custom")m={s:p.cS,sd:p.cSd,b:p.cB,c:Math.min(p.cB,0.005),h:.008,i:p.cI};
+  for(let n=0;n<N;n++){let idx=0;
+    for(let t=0;t<MAXY;t++){const k=n*MAXY+t;
+      if(key==="hist"){
+        idx=(t%BLOCK===0)?Math.floor(rng()*HR.length):(idx+1)%HR.length;
+        const r=HR[idx];P.s[k]=r.s;P.b[k]=r.b;P.c[k]=r.c;P.h[k]=r.h;P.i[k]=r.i;
+      }else{
+        const z1=g(),z2=0.1*z1+Math.sqrt(0.99)*g();
+        P.s[k]=Math.max(-0.9,m.s+m.sd*z1);P.b[k]=m.b+0.07*z2;P.c[k]=m.c+0.01*g();
+        P.h[k]=m.h+0.06*g();P.i[k]=m.i+0.015*g();
+      }
+      P.z[k]=g();
+    }}
+  cache[key]=P;return P;}
+
+// ---------- one plan, N futures ----------
+function simulate(p,P,R,record){
+  const Y=p.planTo-p.age;
+  const pay=(p.mort>0&&p.mYrs>0)?(p.mRate>0?p.mort*p.mRate/(1-Math.pow(1+p.mRate,-p.mYrs)):p.mort/p.mYrs):0;
+  const bs=(p.stock<1)?p.bond/(1-p.stock):0;              // bond share of the non-stock part (pre-retirement)
+  const ok=new Uint8Array(N);
+  const liq=record?new Float64Array(N*(Y+1)):null, ill=record?new Float64Array(N*(Y+1)):null, atRet=new Float64Array(N);
+  const failAge=new Float64Array(N);
+  for(let n=0;n<N;n++){
+    let T=p.tax,D=p.trad,Ro=p.roth,H=p.home,M=p.mort,E=p.rentEq,rentOn=(p.rentEq>0||p.rentInc>0),CI=1,ciPen=0,Lret=-1,failed=false,homeSold=false;
+    if(record){liq[n*(Y+1)]=T+D+Ro;ill[n*(Y+1)]=H-M+E;}
+    for(let t=0;t<Y;t++){
+      const a=p.age+t,k=n*MAXY+t,retired=a>=R;
+      if(retired&&Lret<0){Lret=T+D+Ro;atRet[n]=Lret;}
+      if(p.sellAge>0&&a===p.sellAge&&!homeSold){const eq=Math.max(0,H-M/CI);T+=eq*p.freePct;H=eq*(1-p.freePct);M=0;homeSold=true;}
+      if(p.rentSell>0&&a===p.rentSell&&rentOn){T+=E*0.92;E=0;rentOn=false;}
+      // mortgage (nominal dollars, deflated to today's)
+      let mortReal=0;
+      if(M>0){const intr=M*p.mRate,paid=Math.min(pay,M+intr);M=M+intr-paid;if(M<1)M=0;mortReal=paid/CI;}
+      if(!retired){
+        const c=p.sav*Math.pow(1+p.savG,t);
+        D+=c*p.toTrad;Ro+=c*p.toRoth;T+=c*(1-p.toTrad-p.toRoth);
+      }else{
+        let spend=p.spend;
+        if(p.flex>0&&(T+D+Ro)<0.8*Lret)spend*=(1-p.flex);
+        if(a<65)spend+=p.health;
+        let inc=0;
+        if(a>=p.ssAge)inc+=p.ss;
+        if(p.pen>0&&a>=p.penAge){if(!ciPen)ciPen=CI;inc+=p.penCola?p.pen:p.pen*ciPen/CI;}
+        if(a<p.ptEnd)inc+=p.pt;
+        if(rentOn)inc+=p.rentInc;
+        let need=spend+mortReal-inc;
+        if(need<=0){T+=-need;}
+        else{
+          const fT=1-p.taxT;let take=Math.min(T,need/fT);T-=take;need-=take*fT;
+          if(need>0.01){const fD=Math.max(0.05,1-p.taxD-((a<59.5&&!p.early)?0.10:0));take=Math.min(D,need/fD);D-=take;need-=take*fD;}
+          if(need>0.01){take=Math.min(Ro,need);Ro-=take;need-=take;}
+          if(need>1){if(!failed){failed=true;failAge[n]=a;}T=D=Ro=0;}
+        }
+      }
+      // growth
+      const ws=retired?p.stockPost:p.stock;
+      const b2=retired?(p.stock<1?bs:0.8):bs;                 // keep the same bond:cash split
+      const rs=Math.max(-0.95,P.s[k]+p.conc*0.30*P.z[k]);
+      const rp=Math.max(-0.95,ws*rs+(1-ws)*(b2*P.b[k]+(1-b2)*P.c[k]));
+      T*=1+rp;D*=1+rp;Ro*=1+rp;H*=1+P.h[k];E*=1+P.h[k];
+      CI*=1+P.i[k];
+      if(record){liq[n*(Y+1)+t+1]=T+D+Ro;ill[n*(Y+1)+t+1]=H-M/CI+E;}
+    }
+    if(Lret<0)atRet[n]=T+D+Ro;
+    ok[n]=failed?0:1;if(!failed)failAge[n]=Infinity;
+  }
+  let s=0;for(let n=0;n<N;n++)s+=ok[n];
+  return{rate:s/N,liq,ill,Y,atRet,failAge};
+}
+
+// ---------- helpers ----------
+function q(arr,pr){const a=Float64Array.from(arr).sort();const i=(a.length-1)*pr,lo=Math.floor(i),hi=Math.ceil(i);return a[lo]+(a[hi]-a[lo])*(i-lo);}
+function yrs(n){return n+(n===1?" year":" years");}
+function money(v){const a=Math.abs(v),sg=v<0?"−":"";if(a>=1e6)return sg+"$"+(a/1e6).toFixed(a>=1e7?0:1)+"M";if(a>=1e3)return sg+"$"+Math.round(a/1e3)+"k";return sg+"$"+Math.round(a);}
+function pct(r){const v=Math.round(r*100);return(r>0.995&&r<1?">99":(r<0.005&&r>0?"<1":v))+"%";}
+const SVGNS="http://www.w3.org/2000/svg";
+function el(tag,attrs,parent){const e=document.createElementNS(SVGNS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;}
+function niceMax(v){if(v<=0)return 1;const e=Math.pow(10,Math.floor(Math.log10(v))),f=v/e;return(f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*e;}
+
+// ---------- render ----------
+function drawFan(p,res){
+  const svg=document.getElementById("fan");svg.innerHTML="";
+  const W=900,Hh=340,m={l:62,r:18,t:14,b:34},iw=W-m.l-m.r,ih=Hh-m.t-m.b,Y=res.Y;
+  const rows=[];
+  for(let t=0;t<=Y;t++){const col=new Float64Array(N),col2=new Float64Array(N);
+    for(let n=0;n<N;n++){col[n]=res.liq[n*(Y+1)+t];col2[n]=res.ill[n*(Y+1)+t];}
+    rows.push({age:p.age+t,p10:q(col,.1),p25:q(col,.25),p50:q(col,.5),p75:q(col,.75),p90:q(col,.9),prop:q(col2,.5)});}
+  const ymax=niceMax(Math.max(...rows.map(r=>r.p75))*1.15), clipped=rows.some(r=>r.p90>ymax);
+  const cp=el("clipPath",{id:"fanClip"},el("defs",{},svg));el("rect",{x:m.l,y:m.t,width:iw,height:ih},cp);
+  const x=a=>m.l+(a-p.age)/Y*iw, y=v=>m.t+ih-Math.max(0,v)/ymax*ih;
+  const lead=ymax/Math.pow(10,Math.floor(Math.log10(ymax))),nd=(lead===2)?4:5;
+  for(let i=0;i<=nd;i++){const v=ymax*i/nd;el("line",{x1:m.l,x2:W-m.r,y1:y(v),y2:y(v),stroke:"#e0d8c5","stroke-width":1},svg);
+    const tx=el("text",{x:m.l-8,y:y(v)+3,"text-anchor":"end"},svg);tx.textContent=money(v);}
+  const step=Y>40?10:5;
+  for(let a=Math.ceil(p.age/step)*step;a<=p.planTo;a+=step){const tx=el("text",{x:x(a),y:Hh-m.b+16,"text-anchor":"middle"},svg);tx.textContent=a;}
+  const lab=el("text",{x:m.l+iw/2,y:Hh-4,"text-anchor":"middle"},svg);lab.textContent="Age";
+  const band=(lo,hi,op)=>{let d="";rows.forEach((r,i)=>d+=(i?"L":"M")+x(r.age)+","+y(r[hi]));for(let i=rows.length-1;i>=0;i--)d+="L"+x(rows[i].age)+","+y(rows[i][lo]);
+    el("path",{d:d+"Z",fill:"#2c4a6e","fill-opacity":op,stroke:"none","clip-path":"url(#fanClip)"},svg);};
+  band("p10","p90",.18);band("p25","p75",.38);
+  let d="";rows.forEach((r,i)=>d+=(i?"L":"M")+x(r.age)+","+y(r.p50));
+  el("path",{d,fill:"none",stroke:"#2c4a6e","stroke-width":2,"clip-path":"url(#fanClip)"},svg);
+  if(clipped){const ct=el("text",{x:W-m.r,y:m.t+10,"text-anchor":"end"},svg);ct.textContent="best futures run off the top — hover for values";}
+  const mark=(a,txt)=>{if(a<p.age||a>p.planTo)return;el("line",{x1:x(a),x2:x(a),y1:m.t,y2:m.t+ih,stroke:"#6b5e4a","stroke-width":1,"stroke-dasharray":"3 3"},svg);
+    const t=el("text",{x:x(a)+4,y:m.t+10},svg);t.textContent=txt;};
+  mark(p.retAge,"retire "+p.retAge);
+  if(p.ss>0&&p.ssAge>p.retAge)mark(p.ssAge,"Social Security");
+  el("line",{x1:m.l,x2:W-m.r,y1:m.t+ih,y2:m.t+ih,stroke:"#6b5e4a","stroke-width":1},svg);
+  // hover
+  const tip=document.getElementById("fanTip"),cross=el("line",{y1:m.t,y2:m.t+ih,stroke:"#1a1208","stroke-width":1,opacity:0},svg);
+  const dot=el("circle",{r:4,fill:"#2c4a6e",stroke:"#fbf8f2","stroke-width":2,opacity:0},svg);
+  const hit=el("rect",{x:m.l,y:m.t,width:iw,height:ih,fill:"transparent"},svg);
+  hit.addEventListener("mousemove",ev=>{const pt=svg.getBoundingClientRect(),sx=(ev.clientX-pt.left)/pt.width*W;
+    const t=Math.round((sx-m.l)/iw*Y);if(t<0||t>Y)return;const r=rows[t];
+    cross.setAttribute("x1",x(r.age));cross.setAttribute("x2",x(r.age));cross.setAttribute("opacity",.4);
+    dot.setAttribute("cx",x(r.age));dot.setAttribute("cy",Math.max(m.t,y(r.p50)));dot.setAttribute("opacity",1);
+    tip.innerHTML="Age "+r.age+"<br>Good markets (90th): "+money(r.p90)+"<br>Typical (median): "+money(r.p50)+"<br>Bad markets (10th): "+money(r.p10)+"<br>Property equity (median): "+money(r.prop);
+    tip.style.opacity=1;const wrap=svg.parentNode.getBoundingClientRect(),px=ev.clientX-wrap.left;
+    tip.style.left=Math.min(px+14,wrap.width-tip.offsetWidth-6)+"px";tip.style.top=(ev.clientY-wrap.top-20)+"px";});
+  hit.addEventListener("mouseleave",()=>{tip.style.opacity=0;cross.setAttribute("opacity",0);dot.setAttribute("opacity",0);});
+  // table
+  let h="<tr><th>Age</th><th>Bad (10th)</th><th>Low (25th)</th><th>Median</th><th>High (75th)</th><th>Good (90th)</th><th>Property equity</th></tr>";
+  rows.forEach(r=>{if((r.age-p.age)%5===0||r.age===p.retAge||r.age===p.planTo)h+="<tr><td>"+r.age+"</td><td>"+money(r.p10)+"</td><td>"+money(r.p25)+"</td><td>"+money(r.p50)+"</td><td>"+money(r.p75)+"</td><td>"+money(r.p90)+"</td><td>"+money(r.prop)+"</td></tr>";});
+  document.getElementById("fanTable").innerHTML=h;
+  return rows;
+}
+
+function drawByAge(p,curve){
+  const svg=document.getElementById("byAge");svg.innerHTML="";
+  const W=900,Hh=240,m={l:46,r:18,t:14,b:32},iw=W-m.l-m.r,ih=Hh-m.t-m.b;
+  const a0=curve[0].age,a1=curve[curve.length-1].age,span=Math.max(1,a1-a0);
+  const x=a=>m.l+(a-a0)/span*iw,y=v=>m.t+ih-v*ih;
+  [0,.25,.5,.75,1].forEach(v=>{el("line",{x1:m.l,x2:W-m.r,y1:y(v),y2:y(v),stroke:"#e0d8c5"},svg);const t=el("text",{x:m.l-8,y:y(v)+3,"text-anchor":"end"},svg);t.textContent=Math.round(v*100)+"%";});
+  const step=span>30?5:(span>12?2:1);
+  for(let a=Math.ceil(a0/step)*step;a<=a1;a+=step){const t=el("text",{x:x(a),y:Hh-m.b+16,"text-anchor":"middle"},svg);t.textContent=a;}
+  const lab=el("text",{x:m.l+iw/2,y:Hh-3,"text-anchor":"middle"},svg);lab.textContent="Retirement age";
+  el("line",{x1:m.l,x2:W-m.r,y1:y(p.conf),y2:y(p.conf),stroke:"#6b5e4a","stroke-dasharray":"4 3"},svg);
+  const ct=el("text",{x:W-m.r,y:y(p.conf)-5,"text-anchor":"end"},svg);ct.textContent="your "+Math.round(p.conf*100)+"% target";
+  let d="";curve.forEach((c,i)=>d+=(i?"L":"M")+x(c.age)+","+y(c.rate));
+  el("path",{d,fill:"none",stroke:"#2c4a6e","stroke-width":2},svg);
+  const cur=curve.find(c=>c.age===p.retAge);
+  if(cur)el("circle",{cx:x(cur.age),cy:y(cur.rate),r:5,fill:"#2c4a6e",stroke:"#fbf8f2","stroke-width":2},svg);
+  el("line",{x1:m.l,x2:W-m.r,y1:m.t+ih,y2:m.t+ih,stroke:"#6b5e4a"},svg);
+  const tip=document.getElementById("ageTip"),dot=el("circle",{r:4,fill:"#1a1208",opacity:0},svg);
+  const hit=el("rect",{x:m.l,y:m.t,width:iw,height:ih,fill:"transparent"},svg);
+  hit.addEventListener("mousemove",ev=>{const pt=svg.getBoundingClientRect(),sx=(ev.clientX-pt.left)/pt.width*W;
+    const a=Math.round(a0+(sx-m.l)/iw*span),c=curve.find(c=>c.age===a);if(!c)return;
+    dot.setAttribute("cx",x(a));dot.setAttribute("cy",y(c.rate));dot.setAttribute("opacity",1);
+    tip.innerHTML="Retire at "+a+": "+pct(c.rate)+" chance it lasts to "+p.planTo;tip.style.opacity=1;
+    const wrap=svg.parentNode.getBoundingClientRect(),px=ev.clientX-wrap.left;
+    tip.style.left=Math.min(px+14,wrap.width-tip.offsetWidth-6)+"px";tip.style.top=(ev.clientY-wrap.top-24)+"px";});
+  hit.addEventListener("mouseleave",()=>{tip.style.opacity=0;dot.setAttribute("opacity",0);});
+}
+
+function drawGrid(p){
+  const ages=[];for(let d=-6;d<=6;d+=2){const a=p.retAge+d;if(a>=p.age&&a<p.planTo)ages.push(a);}
+  const keys=["hist","opt","mod","cau"];if(p.scen==="custom")keys.push("custom");
+  let h="<tr><th></th>"+ages.map(a=>"<th>"+a+"</th>").join("")+"</tr>";
+  keys.forEach(k=>{const P=paths(k,p);h+="<tr><th class='rowh'>"+SCEN[k].short+"</th>";
+    ages.forEach(a=>{const r=simulate(p,P,a,false).rate,op=(0.08+0.82*r).toFixed(2),dark=r>0.55;
+      h+="<td class='"+(k===p.scen&&a===p.retAge?"cur":"")+"' style='background:rgba(44,74,110,"+op+");color:"+(dark?"#f5f0e8":"#1a1208")+"'>"+pct(r)+"</td>";});
+    h+="</tr>";});
+  document.getElementById("grid").innerHTML=h;
+}
+
+function run(){
+  const t0=performance.now(),p=read();
+  document.getElementById("customBox").style.display=p.scen==="custom"?"":"none";
+  const hints={hist:"Replays real US years, 1928–2025, in random 5-year runs. Stocks averaged about 8.6% a year above inflation over that time.",
+    opt:"Assumes history-like stock returns going forward, slightly below the 1928–2025 average.",mod:"Close to many 10-year forecasts from large investment firms.",
+    cau:"A low-return world: stocks earn little more than bonds have historically.",custom:"Volatility for bonds (7%) and home prices (6%) stays fixed."};
+  document.getElementById("scenHint").textContent=hints[p.scen];
+  const P=paths(p.scen,p);
+  const res=simulate(p,P,p.retAge,true);
+  const rows=drawFan(p,res);
+  // success by retirement age
+  const curve=[];for(let a=p.age;a<=Math.min(p.planTo-1,Math.max(75,p.retAge+5));a++)curve.push({age:a,rate:simulate(p,P,a,false).rate});
+  drawByAge(p,curve);
+  const earliest=curve.find(c=>c.rate>=p.conf);
+  drawGrid(p);
+  // tiles
+  document.getElementById("t1").textContent=pct(res.rate);
+  document.getElementById("t1s").textContent="Retiring at "+p.retAge+", money lasts to "+p.planTo+" in "+Math.round(res.rate*N).toLocaleString()+" of "+N.toLocaleString()+" futures";
+  document.getElementById("t2l").textContent="Earliest retirement at "+Math.round(p.conf*100)+"% confidence";
+  document.getElementById("t2").textContent=earliest?(earliest.age===p.age?"Now":earliest.age):"Not by "+curve[curve.length-1].age;
+  document.getElementById("t2s").textContent=earliest?(earliest.age<p.retAge?yrs(p.retAge-earliest.age)+" sooner than planned":earliest.age>p.retAge?yrs(earliest.age-p.retAge)+" later than planned":"Right on plan"):"Try saving more, spending less, or a later age";
+  const mid=q(res.atRet,.5);
+  document.getElementById("t3").textContent=money(mid);
+  document.getElementById("t3s").textContent="Typical (median) at "+p.retAge+"; range "+money(q(res.atRet,.1))+" to "+money(q(res.atRet,.9));
+  const fa=q(res.failAge,.1);
+  document.getElementById("t4").textContent=isFinite(fa)?"Age "+Math.round(fa):"Still lasts";
+  document.getElementById("t4s").textContent=isFinite(fa)?"In the worst 10% of futures, investments run out by this age":"In the worst 10% of futures you still have "+money(q(res.liq.subarray?Array.from({length:N},(_,n)=>res.liq[n*(res.Y+1)+res.Y]):[],.1))+" at "+p.planTo;
+  const last=rows[rows.length-1];
+  const firstYr=p.spend+(p.retAge<65?p.health:0);
+  document.getElementById("summary").innerHTML="Retiring at <b>"+p.retAge+"</b> with spending of <b>"+money(firstYr)+"</b> a year"+(p.retAge<65&&p.health>0?" (including health insurance until 65)":"")+", a typical future leaves you <b>"+money(last.p50)+"</b> in investments at "+p.planTo+
+    ". The first year's withdrawal is about <b>"+(mid>0?(Math.max(0,firstYr-(p.retAge>=p.ssAge?p.ss:0)-(p.retAge<p.ptEnd?p.pt:0)-p.rentInc)/mid*100).toFixed(1):"–")+"%</b> of the median portfolio (the classic rule of thumb is 4%).";
+  document.getElementById("fanLabel").textContent="Investments by age — 1,000 simulated futures, "+SCEN[p.scen].short.toLowerCase()+" markets";
+  document.getElementById("status").textContent="Updated in "+Math.round(performance.now()-t0)+" ms";
+}
+
+let timer=null;
+function schedule(){clearTimeout(timer);document.getElementById("status").textContent="Running…";timer=setTimeout(run,250);}
+document.getElementById("form").addEventListener("input",schedule);
+document.getElementById("form").addEventListener("change",schedule);
+document.getElementById("reset").addEventListener("click",()=>{localStorage.removeItem(KEY);load();run();});
+load();run();
+</script>
+</body>
+</html>
